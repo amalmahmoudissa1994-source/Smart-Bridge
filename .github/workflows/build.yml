@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -23,60 +23,26 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK packages
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract Smart Bridge 0.7
-        run: |
-          if [ ! -f SmartBridge_Prototype_0.7.zip ]; then
-            echo "ERROR: SmartBridge_Prototype_0.7.zip not found"
-            exit 1
-          fi
-          mkdir -p extracted
-          unzip -o SmartBridge_Prototype_0.7.zip -d extracted
-
-      - name: Configure Java and Kotlin 17
-        working-directory: extracted/SmartBridge_Prototype
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          p = Path("app/build.gradle.kts")
-          s = p.read_text()
-
-          if "compileOptions {" not in s:
-              s = s.replace(
-                  "android {",
-                  """android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          """,
-                  1
-              )
-
-          p.write_text(s)
-          PY
-
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        working-directory: extracted/SmartBridge_Prototype
+      - name: Build debug APK
+        working-directory: SmartBridge_Prototype
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SmartBridge-0.7-debug-apk
-          path: extracted/SmartBridge_Prototype/app/build/outputs/apk/debug/app-debug.apk
+          path: SmartBridge_Prototype/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
